@@ -1,0 +1,2 @@
+# Contributing
+Use a topic branch from develop, create a pull request, describe the scientific intent, local test commands and benchmark impacts. Keep main for reviewed releases. Use docs branches for tutorials and research branches for new experimental parameterizations. Never overwrite bundled checkpoint coefficients silently. Record units, PBC, source licenses, exact split, random seeds and model hashes. Run tests locally; no GitHub Actions computation. Do not commit private datasets, credentials, large trajectories or private manuscript drafts.

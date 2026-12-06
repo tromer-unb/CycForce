@@ -1,0 +1,271 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=20mm,headheight=16pt]{geometry}
+\usepackage{xcolor,booktabs,tabularx,hyperref,fancyhdr,listings}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{navy}{HTML}{183348}
+\definecolor{teal}{HTML}{007A72}
+\definecolor{light}{HTML}{F1F5F7}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal}
+\pagestyle{fancy}
+\fancyhf{}\fancyhead[L]{\textcolor{navy}{\textbf{CycForce}}}\fancyhead[R]{\small USER GUIDE \textbullet\ RC2}
+\fancyfoot[L]{\small Elemental carbon \textbullet\ Research software}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{light},frame=single,rulecolor=\color{light},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,aboveskip=8pt,belowskip=8pt}
+\newcommand{\chaptertitle}[2]{\textcolor{teal}{\large\bfseries #1}\par\vspace{3pt}{\Huge\bfseries\color{navy}#2}\par\vspace{10pt}}
+\newcommand{\note}[1]{\par\smallskip\colorbox{light}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{Note.} #1}}\par\smallskip}
+\begin{document}
+\thispagestyle{empty}
+\vspace*{20mm}
+{\color{teal}\Large\bfseries RESEARCH SOFTWARE \quad 1.0.0rc2}\par
+\vspace{9mm}
+{\fontsize{49}{54}\selectfont\bfseries\color{navy} CycForce}\par
+\vspace{3mm}
+{\LARGE\bfseries User guide}\par
+\vspace{4mm}
+{\large Differentiable cycle-aware machine-learned\\ interatomic potentials for elemental carbon}\par
+\vspace{15mm}
+\textcolor{teal}{\rule{\linewidth}{1.5pt}}\par
+{\Large\bfseries From a structure to a prediction,\\from DFT data to your own potential.}\par
+\vspace{8mm}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{01} & Install and predict\\
+\textbf{02} & Choose model-1, model-2 or model-3\\
+\textbf{03} & Relax, simulate and set isotopes\\
+\textbf{04} & Prepare data and fine-tune\\
+\textbf{05} & Train from scratch and validate\\
+\textbf{06} & Understand the science and limits\\
+\textbf{07} & Troubleshooting and reproducibility\\
+\end{tabularx}
+
+\vfill
+\textbf{Repository}\par
+\url{https://github.com/tromer-unb/CycForce}\par
+All calculations run on your computer or HPC system, not on GitHub.\\
+Research release candidate; no claim of universal accuracy.
+\newpage
+\chaptertitle{01 / FIRST RUN}{Install and predict}
+You need Python 3.10 or newer, Git (or download the repository ZIP) and a terminal. CycForce uses NumPy, SciPy and ASE. No GPU, GUI or DFT installation is needed for inference.
+\begin{lstlisting}
+git clone https://github.com/tromer-unb/CycForce.git
+cd CycForce
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+\end{lstlisting}
+For Windows PowerShell, activate with \verb|.venv\Scripts\Activate.ps1|. If activation is blocked, use the environment's Python executable directly. Run the following from the repository root:
+\begin{lstlisting}
+python examples/predict.py examples/graphene_lin.extxyz
+\end{lstlisting}
+The output reports atom count, total energy (eV), Cartesian forces (eV/angstrom) and stress (eV/angstrom cubed) when the cell is defined. To select a different checkpoint:
+\begin{lstlisting}
+python examples/predict.py examples/C60.extxyz --model model-2
+\end{lstlisting}
+\subsection*{Three lines in your own script}
+\begin{lstlisting}[language=Python]
+from ase.io import read
+from cycforce import CycForce
+a = read("examples/graphene_lin.extxyz")
+a.calc = CycForce("model-1")
+print(a.get_potential_energy(), a.get_forces())
+\end{lstlisting}
+Change the filename to your carbon structure. ASE reads EXTXYZ, CIF, POSCAR and many other formats; check periodic boundary conditions explicitly after import. The model accepts carbon only. Save new output files under your own names.
+\note{A valid input structure is enough for inference. You do not need DFT labels unless you want to fit parameters. A prediction is not a guarantee that a new structure lies within the training domain.}
+\newpage
+\chaptertitle{02 / CHECKPOINTS}{Choose a model}
+All three models use the same architecture: 182 fitted output coefficients and a prescribed 1 eV selective bending coefficient. Their parameter sets differ.
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{model-1} & Default; best force MAE among the three on the fresh fullerene and amorphous samples. 543 training configurations.\\
+\midrule
+\textbf{model-2} & Stronger curvature retention; near-zero sampled minimum frequency for graphdiyne. 543 configurations.\\
+\midrule
+\textbf{model-3} & Best tested isotope spatial-contrast error; original longer MD and bulk NPT coverage. 351 configurations.\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Selected precomputed results}
+
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Metric & M1 & M2 & M3 & GAP-20\\
+\midrule
+Fullerene force MAE (eV/\AA) & 0.532 & 0.550 & 0.667 & 0.413\\
+Amorphous force MAE (eV/\AA) & 1.008 & 1.020 & 1.086 & 0.774\\
+Graphene phonon RMSE (cm$^{-1}$) &46.76&45.82&44.91&22.99\\
+CNT phonon RMSE (cm$^{-1}$) &29.28&29.59&29.62&29.42\\
+Diamond phonon RMSE (cm$^{-1}$)&22.07&21.74&21.39&39.54\\
+\bottomrule
+\end{tabularx}
+
+The force tests use 24 reserved indices per class from the same DFT source archive. The three crystal Hessians were calibration targets. These are not independent universal rankings.
+\subsection*{Select with a name or a file}
+\begin{lstlisting}[language=Python]
+from cycforce import CycForce
+calc = CycForce("model-1")   # also the default
+calc = CycForce("model-2")
+calc = CycForce("model-3")
+calc = CycForce("my_adapted_model.json")
+\end{lstlisting}
+The registry file records checkpoint SHA256 values. Keep the alias and hash with each scientific calculation. For a new material, compare all models on representative reference data and select by the property of interest.
+\newpage
+\chaptertitle{03 / SIMULATIONS}{Relax and simulate}
+Use the included fixed-cell relaxation example:
+\begin{lstlisting}
+python examples/relax.py examples/graphene_lin.extxyz \
+  --output relaxed.extxyz --steps 100
+\end{lstlisting}
+The FIRE optimizer stops at a maximum force of 0.05 eV/\AA\ or at the iteration limit. Inspect its convergence flag. This does not optimize the cell; use suitable ASE cell filters and active strain directions for cell relaxation.
+\subsection*{Short NVE example}
+\begin{lstlisting}
+python examples/md.py relaxed.extxyz \
+  --output trajectory.extxyz --steps 100
+\end{lstlisting}
+The example uses velocity Verlet, 0.25 fs steps, initial 300 K velocities and a fixed cell. It writes frames every 10 steps and prints energy and temperature. Run a step-size convergence test before production. Do not reuse an existing trajectory output.
+\subsection*{Canonical ensemble and isotope masses}
+\begin{lstlisting}[language=Python]
+from ase import units
+from ase.md.nose_hoover_chain import NoseHooverChainNVT
+from ase.md.velocitydistribution import MaxwellBoltzmannDistribution
+a.set_masses([13 if i == 0 else 12 for i in range(len(a))])
+MaxwellBoltzmannDistribution(a, temperature_K=300)
+dyn = NoseHooverChainNVT(a, timestep=0.25*units.fs,
+                        temperature_K=300, tdamp=50*units.fs)
+dyn.run(100)
+\end{lstlisting}
+Here \verb|a| is the previously loaded, relaxed ASE structure with CycForce attached. Isotope masses affect dynamics and vibrational frequencies but do not change the scalar potential. For true bulk NPT use a suitable ASE barostat. Do not apply 3D pressure control to vacuum directions of molecules, tubes or sheets. Verify stress and cell evolution.
+\note{The original 10 ps test and bulk NPT apply to model-3. Model-1/2 have short additional tests. A completed trajectory does not establish thermodynamic convergence.}
+\newpage
+\chaptertitle{04 / REFERENCE DATA}{Prepare your dataset}
+Example: 120 carbon monolayer configurations with real DFT labels. An illustrative split is 84 training, 18 validation and 18 final-test configurations. Separate by parent structure, trajectory and family rather than random neighboring frames. If you have 120 different relaxed allotropes, add displacements, strains and thermal frames as required for the desired domain.
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Quantity} & \textbf{Convention}\\
+\midrule
+Energy & Total eV, consistent functional and reference zero\\
+Forces & Cartesian $N\times3$, eV/\AA\\
+Stress (optional) & ASE convention, tensile positive, eV/\AA$^3$\\
+Hessian (optional) & $3N\times3N$ eV/\AA$^2$, matching atom ordering\\
+PBC & F F F (molecule), axial (tube), T T F (sheet), T T T (bulk)\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Write labeled EXTXYZ using ASE}
+\begin{lstlisting}[language=Python]
+from ase.calculators.singlepoint import SinglePointCalculator
+from ase.io import write
+# a, energy, forces come from your reference calculation
+a.calc = SinglePointCalculator(a, energy=energy, forces=forces)
+write("train.extxyz", a, append=True)
+\end{lstlisting}
+Repeat for each training configuration; create separate validation and test files. Never substitute predicted labels for independent DFT labels in a scientific accuracy benchmark.
+\subsection*{Input checklist}
+Confirm species C only, units, cell and PBC, matching atomic order for forces/Hessians, and consistent DFT settings. Test for duplicates across splits. The CLI rejects identical geometries across its train/evaluation sets, but does not prove trajectory independence or remove near-duplicates.
+\note{Geometry alone is not enough for supervised fine-tuning. It can be used for prediction or candidate selection before computing reference labels.}
+\newpage
+\chaptertitle{05 / TRANSFER LEARNING}{Fine-tune your potential}
+Start from model-1, retain its feature map and adapt its coefficients to your reference data. The parent file is not changed.
+\begin{lstlisting}
+python -m cycforce.finetune --base model-1 \
+  --train train.extxyz --test validation.extxyz \
+  --prior 0.001 --output adapted.json
+\end{lstlisting}
+The script writes a new checkpoint and a metrics JSON. The \verb|--test| argument evaluates a file without fitting to it; use validation during model selection. After choosing the prior and weights, evaluate a separate final test:
+\begin{lstlisting}[language=Python]
+from ase.io import read
+from cycforce.finetune import score
+test = read("test.extxyz", index=":")
+print(score(test, "model-1"))
+print(score(test, "adapted.json"))
+\end{lstlisting}
+Use \verb|a.calc = CycForce("adapted.json")| for subsequent calculations. Higher positive \verb|--prior| discourages large coefficient changes, but does not guarantee preservation of phonons or off-domain accuracy. Optional training Hessians can be supplied with \verb|--hessian STRUCTURE NPZ|, key H. Use \verb|--help| to inspect weights.
+\subsection*{Real research example: 120 monolayer configurations}
+
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+Final test (18 configurations)& Parent & Fine-tuned\\
+\midrule
+Energy MAE (eV/atom)&0.17685&0.00444\\
+Force MAE (eV/\AA)&0.22178&0.12551\\
+\bottomrule
+\end{tabularx}
+
+Force MAE fell by 43.4\%. The energy change includes energy-reference offset adaptation. The Wen--Tadmor collection contains graphene configurations, not 120 distinct allotropes. Groups were inferred from filenames; structural independence is not established. No phonon or MD validation of the adapted checkpoint was performed. The public repository includes summaries and provenance, not the original DFT labels.
+\newpage
+\chaptertitle{06 / LOCAL PRACTICE}{Train and validate}
+\subsection*{Self-contained synthetic tutorial}
+Run these commands in the repository root. The script creates a new local directory with small perturbed graphene examples labeled by model-3. They are deliberately synthetic: useful to learn the workflow, not to validate physical accuracy.
+\begin{lstlisting}
+python examples/make_demo_data.py
+python -m cycforce.finetune --base model-1 \
+  --train demo_local/train.extxyz \
+  --test demo_local/validation.extxyz \
+  --output demo_local/adapted.json
+\end{lstlisting}
+Use the score example on the previous page with the synthetic test path. The script refuses to overwrite an existing demo directory.
+\subsection*{Train from scratch on your own labels}
+\begin{lstlisting}
+python -m cycforce.train --train train.extxyz \
+  --test validation.extxyz --output scratch.json
+\end{lstlisting}
+This fits a new set of normalizers and output coefficients using new random hidden features. It does not apply a parent prior. Keep the output path separate from all bundled models: the scratch command may overwrite an existing file. Optional Hessian anchors can be supplied.
+\subsection*{Validate before deployment}
+Compare force and energy errors against the parent and against appropriate reference data. Compare relative energies separately from energy offsets. Check equilibrium geometry, stresses, phonon frequencies, MD energy conservation and structural persistence, for the target temperature and pressure. Validate the intended properties instead of relying on a single aggregate error.
+\subsection*{Software checks}
+\begin{lstlisting}
+python tests/checkpoints.py
+python tests/smoke.py
+\end{lstlisting}
+These run locally on your computer and check the bundled checkpoints, force derivatives and invariance. They are not independent DFT validation. No automatic GitHub workflows are configured.
+\newpage
+\chaptertitle{07 / SCIENCE}{How CycForce works}
+The scalar potential combines 86 geometric/graph/cycle basis terms, 96 nonlinear site features, and a prescribed selective bending term:
+\[
+ E(\mathbf R)=\sum_{k=1}^{86}\theta_k\Phi_k+
+ \sum_{i,\beta}u_\beta\psi_{i\beta}+k_{\rm sp}\mathcal B.
+\]
+Smooth weights multiply around simple closed paths of lengths 3--6. These are not all primitive rings. Forces are analytic derivatives of the energy; the Hessian determines harmonic vibrational response. In fine-tuning, the parent coefficient vector is preserved by a regularized residual objective. The original expanded training additionally preserved model-to-model Hessians of biphenylene and graphdiyne, not independent DFT Hessians.
+\subsection*{What is supported?}
+Carbon-only isolated molecules and cages (0D), tubes (1D), sheets (2D), bulk and disordered configurations (3D). The architecture is trainable across these domains; accuracy must be checked separately.
+\subsection*{Important limitations}
+Finite 3.5 \AA\ cutoff; no explicit asymptotic dispersion or heteroatoms. C2 vibrational frequency is underestimated; infinite-chain bond alternation is missed; four model-1 amorphous relaxations did not converge within 120 iterations. GAP-20 is more precise in several tests. No independent complete biphenylene/graphdiyne DFT force constants were obtained. A teacher regularizer cannot replace a physical validation. No universal accuracy, long-time convergence or publication acceptance is claimed.
+\subsection*{Sources and citation}
+See \href{https://github.com/tromer-unb/CycForce/blob/main/docs/DATA.md}{data provenance} for source DOI links, including GAP-20 (10.1063/5.0005084) and Wen--Tadmor (10.6084/m9.figshare.12649811.v1). Cite this repository, version and exact commit, plus relevant source data. The manuscript is in preparation. Full private laboratory evidence is separate; no raw third-party reference archive is mirrored here.
+\newpage
+\chaptertitle{08 / SUPPORT}{Troubleshooting}
+\textbf{Module not found.} Activate the environment and run \verb|python -m pip install -e .| in the repository root. Check \verb|python --version| and \verb|python -m pip --version| refer to the same environment.
+
+\textbf{Non-carbon or missing cell.} Check element symbols, periodicity and cell vectors. For 2D systems, supply a vacuum dimension and use PBC only in the sheet plane.
+
+\textbf{Missing energy or force.} A geometry-only file cannot train the model. Attach consistent reference labels using ASE as on page 5.
+
+\textbf{Output already exists.} Fine-tune rejects overwriting a parent or an existing output. Choose a new name. Keep checkpoint SHA256 values and input hashes.
+
+\textbf{MD or relaxation diverges.} Stop; inspect minimum distance, force magnitudes, PBC, timestep and domain. Do not simply increase the number of steps to conceal instability.
+
+\textbf{Fine-tuning worsens another property.} Validate independently and increase regularization or add representative training anchors. Keep the original checkpoint as a fallback.
+\subsection*{Repository map}
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\texttt{cycforce/}& Source, pretrained JSON models, training CLI\\
+\texttt{examples/}& Geometry inputs and local runnable scripts\\
+\texttt{docs/}& Tutorial, data provenance and model guidance\\
+\texttt{benchmarks/}& Static aggregate research outputs\\
+\texttt{tests/}& Local software checks\\
+\bottomrule
+\end{tabularx}
+
+Use main for the reviewed distribution, develop for subsequent changes, and topic branches for documentation or experiments. Report issues with version, checkpoint, minimal structure and traceback; omit private data. See the repository's MIT license and original third-party data terms. 
+\vfill
+\textcolor{teal}{\rule{\linewidth}{1pt}}\par
+\textbf{CycForce \quad Research release candidate 1.0.0rc2}\\
+\url{https://github.com/tromer-unb/CycForce}
+\end{document}
