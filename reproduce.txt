@@ -1,8 +1,10 @@
 CycForce RC2 — public software reproduction
 =========================================
 Clone repository and record git rev-parse HEAD. Install Python>=3.10
-and dependencies with python -m pip install -e .
-Run tests/checkpoints.py and tests/smoke.py locally.
+and dependencies with conda env create -f environment.yml (activate cycforce)
+or python -m pip install -r requirements.txt. Package installation via
+python -m pip install -e . is optional; run python -m modules from the root.
+Run python -m tests.checkpoints and python -m tests.smoke locally.
 See docs/TRAINING.md for local synthetic demo and real-data workflow.
 MODEL_REGISTRY.json contains exact historical checkpoint mapping and
 SHA256 hashes. Static scientific metrics in benchmarks/ are archived

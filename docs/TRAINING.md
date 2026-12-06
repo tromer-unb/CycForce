@@ -40,7 +40,7 @@ New normalization and random hidden weights are fitted/generated from training o
 
 ## Run the synthetic API demo
 ```bash
-python examples/make_demo_data.py
+python -m examples.make_demo_data
 python -m cycforce.finetune --base model-1 --train demo_local/train.extxyz --test demo_local/validation.extxyz --output demo_local/adapted.json
 python -c 'from ase.io import read; from cycforce.finetune import score; a=read("demo_local/test.extxyz",index=":"); print(score(a,"model-1")); print(score(a,"demo_local/adapted.json"))'
 ```
