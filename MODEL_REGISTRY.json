@@ -1,0 +1,23 @@
+{
+  "model-1": {
+    "filename": "model_1.json",
+    "historical_key": "Preserve_1",
+    "sha256": "c95179ef90af0e85b05c8f72ebd58a741ccb8cdc2178aa4388495cdab2a75567",
+    "recommended_use": "Default; force transfer and combined C60 modes",
+    "training_cases": 543
+  },
+  "model-2": {
+    "filename": "model_2.json",
+    "historical_key": "Preserve_10",
+    "sha256": "65b8102f1911ce9ed989d417fa81765cec63b1e54c36a55c4f8785d439abbd6c",
+    "recommended_use": "Stronger curvature retention; sampled graphdiyne stability",
+    "training_cases": 543
+  },
+  "model-3": {
+    "filename": "model_3.json",
+    "historical_key": "NF183",
+    "sha256": "02b933d5eb76c74bcccc19ea803e9001a3de370b078b8c1d332656157f7d92b8",
+    "recommended_use": "Isotope contrast and original MD validation",
+    "training_cases": 351
+  }
+}

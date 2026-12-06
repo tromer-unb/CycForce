@@ -1,0 +1,16 @@
+CycForce RC2 — public software reproduction
+=========================================
+Clone repository and record git rev-parse HEAD. Install Python>=3.10
+and dependencies with python -m pip install -e .
+Run tests/checkpoints.py and tests/smoke.py locally.
+See docs/TRAINING.md for local synthetic demo and real-data workflow.
+MODEL_REGISTRY.json contains exact historical checkpoint mapping and
+SHA256 hashes. Static scientific metrics in benchmarks/ are archived
+outputs, not recalculated by GitHub. Raw third-party DFT data and the
+full private 21-lab reproduction package are not redistributed here.
+Source links and limitations: docs/DATA.md, docs/SCIENCE.md.
+Rebuild PDF: cd docs; pdflatex -jobname=CycForce_User_Guide user_guide.tex
+Requires a standard TeX Live installation. No compute workflow.
+For method changes, preserve feature ordering and analytic derivatives;
+train new weights, test invariance/forces, evaluate external references
+and domain-specific phonons/MD. Do not modify existing model files.
