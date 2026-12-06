@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/cycforce-logo.svg" alt="CycForce — cycle-aware potentials for carbon" width="900"></p>
+
 # CycForce
 
 **Differentiable cycle-aware machine-learned interatomic potentials for elemental carbon**
@@ -6,22 +8,47 @@ Research release candidate **1.0.0rc2** · Python / ASE · MIT (repository licen
 
 CycForce combines continuous atomic geometry, periodic closed-path products and nonlinear site features in a conservative energy model. Use a pretrained carbon checkpoint, fine-tune its output coefficients for your own reference data, or train a new parameterization. The same interface accepts isolated molecules, nanotubes, sheets and bulk cells.
 
-**[Download the illustrated PDF tutorial](docs/CycForce_User_Guide.pdf)** · [Quick start](#quick-start) · [Model guide](docs/MODELS.md) · [Training and fine-tuning](docs/TRAINING.md) · [Science and limitations](docs/SCIENCE.md) · [Português](docs/QUICKSTART_PT.md)
+**[Download the illustrated PDF tutorial](docs/CycForce_User_Guide.pdf)** · [Installation guide](docs/INSTALL.md) · [Quick start](#quick-start) · [Model guide](docs/MODELS.md) · [Training and fine-tuning](docs/TRAINING.md) · [Science and limitations](docs/SCIENCE.md) · [Português](docs/QUICKSTART_PT.md)
 
 ## Quick start
 
-Requires Python 3.10 or newer. Run on your own computer or HPC environment; GitHub only stores files. No automatic computational workflows are configured.
+Requires Python 3.10+ and NumPy, SciPy, ASE. Conda and Git are optional; no GPU or DFT code is required for inference. All calculations run locally.
+
+### Get the code
 
 ```bash
 git clone https://github.com/tromer-unb/CycForce.git
 cd CycForce
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-python examples/predict.py examples/graphene_lin.extxyz
 ```
 
-On Windows PowerShell, use `.venv\Scripts\Activate.ps1` instead of the source command. You can also run the Python interpreter inside the environment directly.
+Alternatively, use **Code → Download ZIP**, extract and open a terminal in the folder.
+
+### Option A — Conda (recommended)
+
+```bash
+conda env create -f environment.yml
+conda activate cycforce
+python -m examples.predict examples/graphene_lin.extxyz
+```
+
+### Option B — Python and pip, without Conda
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m examples.predict examples/graphene_lin.extxyz
+```
+
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. If NumPy, SciPy and ASE are already installed in your compatible environment, skip environment setup and run the prediction command directly from the repository root.
+
+### Option C — Install CycForce as a Python package (optional)
+
+```bash
+python -m pip install -e .
+```
+
+Use this if you want to import CycForce from other directories. Alternatively install the package from GitHub using `python -m pip install "git+https://github.com/tromer-unb/CycForce.git"`. There is no official PyPI or conda-forge publication of CycForce yet. Conda installs its dependencies, not a separate CycForce package.
 
 ```python
 from ase.io import read
@@ -32,6 +59,8 @@ atoms.calc = CycForce("model-1")
 print(atoms.get_potential_energy())  # total eV
 print(atoms.get_forces())            # eV/angstrom
 ```
+
+[Detailed installation instructions](docs/INSTALL.md)
 
 ## Choose a checkpoint
 
@@ -53,18 +82,18 @@ python -m cycforce.finetune --base model-1 \
   --prior 0.001 --output my_carbon_model.json
 ```
 
-Load the new file with `CycForce("my_carbon_model.json")`. The original checkpoints are unchanged. For a fresh fit, use `python -m cycforce.train --help`. For a fully self-contained **synthetic** API tutorial, run `python examples/make_demo_data.py` locally and follow the [training guide](docs/TRAINING.md). Synthetic labels are not DFT or accuracy benchmarks.
+Load the new file with `CycForce("my_carbon_model.json")`. The original checkpoints are unchanged. For a fresh fit, use `python -m cycforce.train --help`. For a fully self-contained **synthetic** API tutorial, run `python -m examples.make_demo_data` locally and follow the [training guide](docs/TRAINING.md). Synthetic labels are not DFT or accuracy benchmarks.
 
 ## Run locally
 
 | Task | Command / resource |
 |---|---|
-| Prediction | `python examples/predict.py examples/C60.extxyz --model model-1` |
-| Fixed-cell relaxation | `python examples/relax.py examples/graphene_lin.extxyz --output relaxed.extxyz` |
-| Short NVE trajectory | `python examples/md.py examples/graphene_lin.extxyz --output trajectory.extxyz` |
+| Prediction | `python -m examples.predict examples/C60.extxyz --model model-1` |
+| Fixed-cell relaxation | `python -m examples.relax examples/graphene_lin.extxyz --output relaxed.extxyz` |
+| Short NVE trajectory | `python -m examples.md examples/graphene_lin.extxyz --output trajectory.extxyz` |
 | Model selection | [Model guide](docs/MODELS.md) |
 | Validate and fine-tune | [Training guide](docs/TRAINING.md) |
-| Local checks | `python tests/checkpoints.py`, `python tests/smoke.py` |
+| Local checks | `python -m tests.checkpoints`, `python -m tests.smoke` |
 
 ## Scientific scope
 

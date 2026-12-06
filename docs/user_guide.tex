@@ -2,7 +2,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage[margin=20mm,headheight=16pt]{geometry}
-\usepackage{xcolor,booktabs,tabularx,hyperref,fancyhdr,listings}
+\usepackage{xcolor,booktabs,tabularx,hyperref,fancyhdr,listings,graphicx}
 \usepackage{lmodern}
 \renewcommand{\familydefault}{\sfdefault}
 \definecolor{navy}{HTML}{183348}
@@ -23,7 +23,7 @@
 \vspace*{20mm}
 {\color{teal}\Large\bfseries RESEARCH SOFTWARE \quad 1.0.0rc2}\par
 \vspace{9mm}
-{\fontsize{49}{54}\selectfont\bfseries\color{navy} CycForce}\par
+\includegraphics[width=\linewidth]{../assets/cycforce-logo.pdf}\par
 \vspace{3mm}
 {\LARGE\bfseries User guide}\par
 \vspace{4mm}
@@ -34,7 +34,7 @@
 \vspace{8mm}
 
 \begin{tabularx}{\linewidth}{@{}lX@{}}
-\textbf{01} & Install and predict\\
+\textbf{01} & Obtain the code, Conda, pip and direct execution\\
 \textbf{02} & Choose model-1, model-2 or model-3\\
 \textbf{03} & Relax, simulate and set isotopes\\
 \textbf{04} & Prepare data and fine-tune\\
@@ -49,23 +49,48 @@
 All calculations run on your computer or HPC system, not on GitHub.\\
 Research release candidate; no claim of universal accuracy.
 \newpage
-\chaptertitle{01 / FIRST RUN}{Install and predict}
-You need Python 3.10 or newer, Git (or download the repository ZIP) and a terminal. CycForce uses NumPy, SciPy and ASE. No GPU, GUI or DFT installation is needed for inference.
+\chaptertitle{01 / FIRST RUN}{Get the code and environment}
+CycForce is Python source plus three pretrained JSON files. Python 3.10 or newer, NumPy, SciPy and ASE are required. Git and Conda are optional. No GPU or DFT installation is needed for inference. No model training is required to start.
+\subsection*{Get the source with Git}
 \begin{lstlisting}
 git clone https://github.com/tromer-unb/CycForce.git
 cd CycForce
+\end{lstlisting}
+Without Git, use Code -- Download ZIP on GitHub, extract, and open a terminal in the extracted project root.
+\subsection*{Option A: Conda (recommended)}
+Install a Conda distribution such as Miniforge if you do not have one. The supplied environment file installs the dependencies and Python 3.11, not the CycForce package itself.
+\begin{lstlisting}
+conda env create -f environment.yml
+conda activate cycforce
+python -m examples.predict examples/graphene_lin.extxyz
+\end{lstlisting}
+Update an existing environment with \verb|conda env update -f environment.yml --prune|.
+\subsection*{Option B: Python and pip, without Conda}
+\begin{lstlisting}
 python -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m examples.predict examples/graphene_lin.extxyz
+\end{lstlisting}
+For Windows PowerShell, activate with \verb|.venv\Scripts\Activate.ps1|. If you already have compatible dependencies installed, skip environment creation and run the prediction command from the root.
+\note{The package itself is optional. Git only retrieves files. Conda manages dependencies. All calculations run locally. No official CycForce package has been published to PyPI or conda-forge.}
+\newpage
+\chaptertitle{01 / FIRST RUN}{Run CycForce directly}
+With a compatible environment active, run these commands from the repository root:
+\begin{lstlisting}
+python -m examples.predict examples/graphene_lin.extxyz
+python -m examples.predict examples/C60.extxyz --model model-2
+\end{lstlisting}
+The output reports atom count, total energy (eV), Cartesian forces (eV/angstrom) and stress (eV/angstrom cubed) when the cell is defined.
+\subsection*{Option C: Install the package (optional)}
+\begin{lstlisting}
 python -m pip install -e .
 \end{lstlisting}
-For Windows PowerShell, activate with \verb|.venv\Scripts\Activate.ps1|. If activation is blocked, use the environment's Python executable directly. Run the following from the repository root:
+This permits imports from other folders. Alternatively, install the package directly from the Git repository (requires Git):
 \begin{lstlisting}
-python examples/predict.py examples/graphene_lin.extxyz
+python -m pip install "git+https://github.com/tromer-unb/CycForce.git"
 \end{lstlisting}
-The output reports atom count, total energy (eV), Cartesian forces (eV/angstrom) and stress (eV/angstrom cubed) when the cell is defined. To select a different checkpoint:
-\begin{lstlisting}
-python examples/predict.py examples/C60.extxyz --model model-2
-\end{lstlisting}
+That command does not place the example files or documentation in your working directory. The editable install from a checkout is recommended for development. For direct source use, run Python modules from the repository root; a custom script can also be placed in that folder.
 \subsection*{Three lines in your own script}
 \begin{lstlisting}[language=Python]
 from ase.io import read
@@ -118,13 +143,13 @@ The registry file records checkpoint SHA256 values. Keep the alias and hash with
 \chaptertitle{03 / SIMULATIONS}{Relax and simulate}
 Use the included fixed-cell relaxation example:
 \begin{lstlisting}
-python examples/relax.py examples/graphene_lin.extxyz \
+python -m examples.relax examples/graphene_lin.extxyz \
   --output relaxed.extxyz --steps 100
 \end{lstlisting}
 The FIRE optimizer stops at a maximum force of 0.05 eV/\AA\ or at the iteration limit. Inspect its convergence flag. This does not optimize the cell; use suitable ASE cell filters and active strain directions for cell relaxation.
 \subsection*{Short NVE example}
 \begin{lstlisting}
-python examples/md.py relaxed.extxyz \
+python -m examples.md relaxed.extxyz \
   --output trajectory.extxyz --steps 100
 \end{lstlisting}
 The example uses velocity Verlet, 0.25 fs steps, initial 300 K velocities and a fixed cell. It writes frames every 10 steps and prints energy and temperature. Run a step-size convergence test before production. Do not reuse an existing trajectory output.
@@ -203,7 +228,7 @@ Force MAE fell by 43.4\%. The energy change includes energy-reference offset ada
 \subsection*{Self-contained synthetic tutorial}
 Run these commands in the repository root. The script creates a new local directory with small perturbed graphene examples labeled by model-3. They are deliberately synthetic: useful to learn the workflow, not to validate physical accuracy.
 \begin{lstlisting}
-python examples/make_demo_data.py
+python -m examples.make_demo_data
 python -m cycforce.finetune --base model-1 \
   --train demo_local/train.extxyz \
   --test demo_local/validation.extxyz \
@@ -220,8 +245,8 @@ This fits a new set of normalizers and output coefficients using new random hidd
 Compare force and energy errors against the parent and against appropriate reference data. Compare relative energies separately from energy offsets. Check equilibrium geometry, stresses, phonon frequencies, MD energy conservation and structural persistence, for the target temperature and pressure. Validate the intended properties instead of relying on a single aggregate error.
 \subsection*{Software checks}
 \begin{lstlisting}
-python tests/checkpoints.py
-python tests/smoke.py
+python -m tests.checkpoints
+python -m tests.smoke
 \end{lstlisting}
 These run locally on your computer and check the bundled checkpoints, force derivatives and invariance. They are not independent DFT validation. No automatic GitHub workflows are configured.
 \newpage
@@ -240,11 +265,11 @@ Finite 3.5 \AA\ cutoff; no explicit asymptotic dispersion or heteroatoms. C2 vib
 See \href{https://github.com/tromer-unb/CycForce/blob/main/docs/DATA.md}{data provenance} for source DOI links, including GAP-20 (10.1063/5.0005084) and Wen--Tadmor (10.6084/m9.figshare.12649811.v1). Cite this repository, version and exact commit, plus relevant source data. The manuscript is in preparation. Full private laboratory evidence is separate; no raw third-party reference archive is mirrored here.
 \newpage
 \chaptertitle{08 / SUPPORT}{Troubleshooting}
-\textbf{Module not found.} Activate the environment and run \verb|python -m pip install -e .| in the repository root. Check \verb|python --version| and \verb|python -m pip --version| refer to the same environment.
+\textbf{Module not found.} Activate the environment, install the dependencies and run modules from the repository root. To import from other directories, run \verb|python -m pip install -e .|. Check \verb|python --version| and \verb|python -m pip --version| refer to the same environment.
 
 \textbf{Non-carbon or missing cell.} Check element symbols, periodicity and cell vectors. For 2D systems, supply a vacuum dimension and use PBC only in the sheet plane.
 
-\textbf{Missing energy or force.} A geometry-only file cannot train the model. Attach consistent reference labels using ASE as on page 5.
+\textbf{Missing energy or force.} A geometry-only file cannot train the model. Attach consistent reference labels using ASE as in the reference-data section.
 
 \textbf{Output already exists.} Fine-tune rejects overwriting a parent or an existing output. Choose a new name. Keep checkpoint SHA256 values and input hashes.
 

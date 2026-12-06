@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="250" viewBox="0 0 1000 250" role="img" aria-labelledby="title desc">
+<title id="title">CycForce</title><desc id="desc">A six-node atomic cycle and C-shaped orbit with the CycForce wordmark.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101e32"/><stop offset="1" stop-color="#071321"/></linearGradient>
+ <linearGradient id="edge" x2="1" y2="1"><stop stop-color="#72e6e3"/><stop offset=".55" stop-color="#38b8e6"/><stop offset="1" stop-color="#437ef4"/></linearGradient>
+ <linearGradient id="word" x2="0" y2="1"><stop stop-color="#c9f7ff"/><stop offset="1" stop-color="#4fc7f1"/></linearGradient>
+</defs>
+<rect width="1000" height="250" rx="22" fill="url(#bg)"/>
+<g id="mark" transform="translate(132 125)">
+ <path d="M0 -82 L71 -41 L71 41 L0 82 L-71 41 L-71 -41 Z" fill="#122f48" stroke="url(#edge)" stroke-width="6" stroke-linejoin="round"/>
+ <path d="M24 -28 A38 38 0 1 0 24 28" fill="none" stroke="#e7faff" stroke-width="13" stroke-linecap="round"/>
+ <ellipse rx="104" ry="32" transform="rotate(-32)" fill="none" stroke="#6ddcfa" stroke-width="2.7" opacity=".78"/>
+ <g fill="#d4faff" stroke="#2189c6" stroke-width="3"><circle cy="-82" r="8"/><circle cx="71" cy="-41" r="8"/><circle cx="71" cy="41" r="8"/><circle cy="82" r="8"/><circle cx="-71" cy="41" r="8"/><circle cx="-71" cy="-41" r="8"/></g>
+ <circle cx="88" cy="-55" r="8" fill="#75e7fc" stroke="#e6ffff" stroke-width="2"/>
+</g>
+<path d="M262 42 V208" stroke="#79a1bf" stroke-width="1" opacity=".5"/>
+<text x="298" y="134" font-family="DejaVu Sans,Arial,sans-serif" font-size="86" font-weight="700" letter-spacing="-3"><tspan fill="#f5faff">Cyc</tspan><tspan fill="url(#word)">Force</tspan></text>
+<text x="302" y="181" font-family="DejaVu Sans,Arial,sans-serif" font-size="23" fill="#c5d9e9">Cycle-aware machine-learned potentials for carbon</text>
+</svg>
