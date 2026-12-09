@@ -51,3 +51,7 @@ The latter does not clone the documentation or example directory into your worki
     git pull --ff-only
 
 The test commands run on your computer, not GitHub. Use the same Python interpreter and environment for installation and execution. No GPU is required for inference, and no training is performed. Record the exact commit and model hash for research.
+
+## Optional HPC acceleration
+
+See [HPC acceleration](ACCELERATION.md) for CUDA, compiled CPU, MPI, PBS scripts, GPU output-coefficient fitting and measured carbon benchmarks. Existing CPU commands remain valid.

@@ -8,6 +8,7 @@ import argparse,json,hashlib
 from pathlib import Path
 import numpy as np
 from scipy.linalg import solve
+from .fit_backend import solve_head
 from ase.io import read
 from .calculator import design,load,resolve_model,CycForce
 def fingerprint(a):
@@ -64,11 +65,7 @@ def fit(args):
   w=np.sqrt(args.h_weight*len(tr)/len(args.hessian))/max(np.linalg.norm(H),1e-12)
   rows.append(J.reshape(-1,182)*w);targets.append((H-hc-J@c0).ravel()*w)
  X=np.vstack(rows)/scale;y=np.concatenate(targets)
- M=X.T@X+np.eye(182)*args.prior*nr;rhs=X.T@y
- u=solve(M,rhs,assume_a='pos')
- lo=(.1-c0[15])*scale[15]
- if u[15]<lo:
-  ix=np.arange(182)!=15;u[15]=lo;u[ix]=solve(M[np.ix_(ix,ix)],rhs[ix]-M[ix,15]*lo,assume_a='pos')
+ u=solve_head(X,y,np.eye(182)*args.prior*nr,getattr(args,"device","cpu"),bound=(15,(.1-c0[15])*scale[15]))
  c=c0+u/scale
  model=dict(p,coef=c.tolist(),transfer=dict(parent_sha256=hashlib.sha256(parent.read_bytes()).hexdigest(),parent=parent.name,settings=vars(args),train_sha256=hashlib.sha256(Path(args.train).read_bytes()).hexdigest(),test_sha256=hashlib.sha256(Path(args.test).read_bytes()).hexdigest()))
  out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(model,indent=2))
@@ -76,6 +73,7 @@ def fit(args):
  report.write_text(json.dumps(metrics,indent=2));print(json.dumps(metrics,indent=2));return metrics
 def main():
  p=argparse.ArgumentParser(description=__doc__)
+ p.add_argument('--device',choices=['cpu','cuda'],default='cpu')
  p.add_argument('--base',default='model-1');p.add_argument('--train',required=True);p.add_argument('--test',required=True);p.add_argument('--output',required=True)
  p.add_argument('--prior',type=float,default=1e-3);p.add_argument('--force-weight',type=float,default=.1);p.add_argument('--virial-weight',type=float,default=.1)
  p.add_argument('--hessian',nargs=2,action='append',default=[]);p.add_argument('--h-weight',type=float,default=9.)

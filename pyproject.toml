@@ -7,6 +7,13 @@ version = "1.0.0rc2"
 description = "Differentiable cycle-aware elemental-carbon research potential"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "scipy>=1.11", "ase>=3.25"]
+[project.optional-dependencies]
+parallel = ["threadpoolctl>=3.1"]
+compiled = ["numba>=0.61.2"]
+cuda = ["cupy-cuda12x>=13.4,<14"]
+mpi = ["mpi4py>=3.1"]
+plots = ["matplotlib>=3.7"]
+
 [tool.setuptools.package-data]
 cycforce = ["*.json"]
 [tool.setuptools.packages.find]

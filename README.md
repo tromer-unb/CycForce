@@ -95,6 +95,30 @@ Load the new file with `CycForce("my_carbon_model.json")`. The original checkpoi
 | Validate and fine-tune | [Training guide](docs/TRAINING.md) |
 | Local checks | `python -m tests.checkpoints`, `python -m tests.smoke` |
 
+## High-performance computing (optional)
+
+The original three carbon checkpoints and default CPU behavior are unchanged.
+Optional compiled CPU traversal, CPU process groups, CUDA-resident inference,
+experimental multi-node MPI and GPU output-coefficient fitting are now included.
+
+```python
+from cycforce import CycForce
+calc = CycForce("model-1", device="cuda", topology="cuda_resident")
+```
+
+On LCCMat (RTX 3060, 12 GiB), model-1 evaluated forces for 8,192 graphene
+atoms in 0.125 s (17.03x versus compiled serial CPU in the same job).
+100,352 atoms ran in 1.38 s per force call, and three NVE MD steps
+completed on both one GPU and 32 MPI ranks across two nodes.
+These are measured short software benchmarks, not long-time physical validation.
+
+![Carbon GPU scaling](docs/figures/hpc_scaling.png)
+
+**[HPC discussion and installation](docs/ACCELERATION.md)** ·
+[Runnable examples and PBS scripts](examples/hpc/README.md) ·
+[Measured data and plotting scripts](benchmarks/hpc/README.md) ·
+[Updated PDF guide](docs/CycForce_User_Guide.pdf)
+
 ## Scientific scope
 
 The development study includes C2, C60/fullerenes, nanotubes, graphene, biphenylene, graphdiyne, diamond and amorphous carbon. The 120-configuration monolayer demonstration reduced reserved force MAE from 0.2218 to 0.1255 eV/angstrom; it is not a claim for 120 distinct allotropes. The original datasets and complete private reproduction archives are not mirrored here. See [data provenance](docs/DATA.md).

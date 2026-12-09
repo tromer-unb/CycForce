@@ -2,7 +2,7 @@
 Carbon only, no mass in potential energy; smooth quintic cutoffs."""
 import numpy as np
 from .cycles import cycle_terms
-from ase.neighborlist import neighbor_list
+from .gpu_neighbor import neighbor_list
 from ase.calculators.calculator import Calculator,all_changes
 CENTERS=np.linspace(.8,3.3,14);RC=3.5
 def switch(r,a,b):

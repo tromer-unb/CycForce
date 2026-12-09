@@ -1,8 +1,9 @@
 from .strain_basis import switch,sums
 """Site descriptors with sparse edge derivatives; cycles use lifted periodic graph."""
 from pathlib import Path
+from . import topology as topo
 import sys,json,numpy as np
-from ase.neighborlist import neighbor_list
+from .gpu_neighbor import neighbor_list
 from ase.calculators.calculator import Calculator,all_changes
 from scipy.sparse import coo_matrix,csr_matrix
 def descriptors(a,cycle=True):
@@ -32,26 +33,35 @@ def descriptors(a,cycle=True):
         for c in [1.1,1.55,2.0,2.55]:
             g=np.exp(-((r-c)/.18)**2);add(sums(i,v*g,n),((dv-2*v*(r-c)/.18**2)*g)[:,None]*u)
     else:
-        adj=[[] for _ in range(n)]
-        for e in np.flatnonzero(w>0):adj[i[e]].append((int(e),int(j[e]),tuple(map(int,S[e]))))
-        cv=np.zeros((n,4));der=[{} for _ in range(4)]
-        for root in range(n):
-            start=(root,0,0,0);used={start};path=[]
-            def dfs(v,x,y,z,p):
-                for e,t,(aa,bb,cc) in adj[v]:
-                    ident=(t,x+aa,y+bb,z+cc);l=len(path)+1
-                    if ident==start:
-                        if l<3:continue
-                        # Rooted cycle, average over the two orientations.
-                        f=p*w[e]/2;k=l-3;cv[root,k]+=f
-                        for q in path+[e]:
-                            key=(root,q);der[k][key]=der[k].get(key,0.)+f/w[q]
-                    elif l<6 and ident not in used:
-                        used.add(ident);path.append(e);dfs(t,*ident[1:],p*w[e]);path.pop();used.remove(ident)
-            dfs(root,0,0,0,1.)
-        for k in range(4):
-            rr=np.array(list(der[k]),int).reshape(-1,2);g=np.array(list(der[k].values()))
-            add(cv[:,k],g[:,None]*wc[rr[:,1]],rr[:,0],rr[:,1])
+        if topo.active():
+            roots,edges,p,L=topo.cycles(i,j,S,w,n);k=L-3;v=p/2
+            cv=np.zeros((n,4));np.add.at(cv,(roots,k),v)
+            rr,ee=topo.flatten(edges)
+            for h in range(4):
+                mask=k[rr]==h;rt=roots[rr[mask]];ed=ee[mask]
+                g=(v[rr[mask]]/w[ed])[:,None]*wc[ed]
+                add(cv[:,h],g,rt,ed)
+        else:
+            adj=[[] for _ in range(n)]
+            for e in np.flatnonzero(w>0):adj[i[e]].append((int(e),int(j[e]),tuple(map(int,S[e]))))
+            cv=np.zeros((n,4));der=[{} for _ in range(4)]
+            for root in range(n):
+                start=(root,0,0,0);used={start};path=[]
+                def dfs(v,x,y,z,p):
+                    for e,t,(aa,bb,cc) in adj[v]:
+                        ident=(t,x+aa,y+bb,z+cc);l=len(path)+1
+                        if ident==start:
+                            if l<3:continue
+                            # Rooted cycle, average over the two orientations.
+                            f=p*w[e]/2;k=l-3;cv[root,k]+=f
+                            for q in path+[e]:
+                                key=(root,q);der[k][key]=der[k].get(key,0.)+f/w[q]
+                        elif l<6 and ident not in used:
+                            used.add(ident);path.append(e);dfs(t,*ident[1:],p*w[e]);path.pop();used.remove(ident)
+                dfs(root,0,0,0,1.)
+            for k in range(4):
+                rr=np.array(list(der[k]),int).reshape(-1,2);g=np.array(list(der[k].values()))
+                add(cv[:,k],g[:,None]*wc[rr[:,1]],rr[:,0],rr[:,1])
     # Atomic descriptor Jacobian rows indexed (site, feature), edge Cartesian columns.
     K=len(vals);J=coo_matrix((np.concatenate(data),(np.concatenate([x*K+k for k,x in enumerate(rows)]),np.concatenate(cols))),shape=(n*K,3*ne)).tocsr()
     # Chain edge displacement to atomic positions and homogeneous strain.

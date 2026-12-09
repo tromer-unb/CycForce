@@ -48,3 +48,7 @@ The script generates labels from model-3 on perturbed graphene; it checks the wo
 
 ## Actual research example
 The private research replay used 120 DFT-labeled monolayer configurations from Wen/Tadmor, with 84/18/18 filename-derived groups. Final force MAE 0.221785 -> 0.125505 eV/A; absolute energy MAE 0.176847 -> 0.004442 eV/atom (offset contributes). Not 120 unique allotropes; no structural independence proof; no adapted-model phonon/MD assessment. The public repo includes summary, not raw reference data. See DATA.md.
+
+## Optional HPC acceleration
+
+See [HPC acceleration](ACCELERATION.md) for CUDA, compiled CPU, MPI, PBS scripts, GPU output-coefficient fitting and measured carbon benchmarks. Existing CPU commands remain valid.

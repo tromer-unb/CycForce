@@ -1,0 +1,23 @@
+model-1 PASS
+model-2 PASS
+model-3 PASS
+graphene_lin PASS
+cnt_lin PASS
+diamond PASS
+biphenylene PASS
+graphdiyne PASS
+All five inference checks passed
+test_invalid_options (test_acceleration.AccelerationTest.test_invalid_options) ... ok
+test_parallel_and_optional_cuda (test_acceleration.AccelerationTest.test_parallel_and_optional_cuda) ... ok
+test_compiled_parallel (test_hpc.HPCRegression.test_compiled_parallel) ... ok
+test_cuda_neighbors (test_hpc.HPCRegression.test_cuda_neighbors) ... ok
+test_cuda_resident (test_hpc.HPCRegression.test_cuda_resident) ... ok
+test_fit_solver (test_hpc.HPCRegression.test_fit_solver) ... ok
+test_backends (test_topology.TopologyTest.test_backends) ... ok
+test_invalid_options (test_topology.TopologyTest.test_invalid_options) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 87.593s
+
+OK
+PUBLICATION_REGRESSION_PASS

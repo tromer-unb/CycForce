@@ -43,3 +43,7 @@ Não é necessário instalar o CycForce para executar esse comando. Para importa
 Use model-1 como ponto de partida geral, model-2 para maior preservação de curvatura do grafidino e model-3 para o contraste isotópico estudado. Avalie no seu próprio domínio. Para fine-tuning, forneça energias totais e forças DFT em EXTXYZ e use `python -m cycforce.finetune --help`. Separe treino, validação e teste por família e trajetória; o modelo original permanece intacto.
 
 Veja o [guia PDF](CycForce_User_Guide.pdf), [instalação detalhada](INSTALL.md) e [treinamento](TRAINING.md). Não há pacote oficial publicado no PyPI ou no conda-forge. Todos os cálculos são locais, sem GitHub Actions.
+
+## Optional HPC acceleration
+
+See [HPC acceleration](ACCELERATION.md) for CUDA, compiled CPU, MPI, PBS scripts, GPU output-coefficient fitting and measured carbon benchmarks. Existing CPU commands remain valid.

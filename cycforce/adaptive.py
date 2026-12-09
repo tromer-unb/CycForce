@@ -2,8 +2,9 @@ from .base import features as old,voigt
 from .strain_basis import switch,sums
 """Analytical site/edge derivatives of coordination-adaptive carbon descriptors."""
 from pathlib import Path
+from . import topology as topo
 import sys,json,numpy as np
-from ase.neighborlist import neighbor_list
+from .gpu_neighbor import neighbor_list
 from ase.calculators.calculator import Calculator,all_changes
 def new(a):
     n=len(a);i,j,r,d,S=neighbor_list('ijdDS',a,3.5,self_interaction=False);u=d/r[:,None]
@@ -35,21 +36,28 @@ def new(a):
         add(b*k,k[i,None]*g+(b[i]*dif*dif+dc[i])[:,None]*wc)
     # Root-weighted cycle sum: average site coordination or angular field on cycle.
     # Root enumeration / (2*l) averages over roots and directions.
-    adj=[[] for _ in range(n)]
-    for e in np.flatnonzero(w>0):adj[i[e]].append((int(e),int(j[e]),tuple(map(int,S[e]))))
-    rootval=np.zeros((n,4));eg=np.zeros((len(i),8));weights=np.stack([c,fields[2]],axis=1)
-    for root in range(n):
-        start=(root,0,0,0);used={start};path=[]
-        def dfs(v,x,y,z,prod):
-            for e,t,(aa,bb,cc) in adj[v]:
-                ident=(t,x+aa,y+bb,z+cc);l=len(path)+1
-                if ident==start:
-                    if l<3:continue
-                    f=prod*w[e]/(2*l);k=l-3;rootval[root,k]+=f
-                    for q in path+[e]:eg[q,2*k:2*k+2]+=f/w[q]*weights[root]
-                elif l<6 and ident not in used:
-                    used.add(ident);path.append(e);dfs(t,*ident[1:],prod*w[e]);path.pop();used.remove(ident)
-        dfs(root,0,0,0,1.)
+    if topo.active():
+        roots,edges,p,L=topo.cycles(i,j,S,w,n);k=L-3;v=p/(2*L)
+        rootval=np.zeros((n,4));eg=np.zeros((len(i),8));weights=np.stack([c,fields[2]],axis=1)
+        np.add.at(rootval,(roots,k),v)
+        rr,ee=topo.flatten(edges)
+        for h in range(2):np.add.at(eg,(ee,2*k[rr]+h),v[rr]/w[ee]*weights[roots[rr],h])
+    else:
+        adj=[[] for _ in range(n)]
+        for e in np.flatnonzero(w>0):adj[i[e]].append((int(e),int(j[e]),tuple(map(int,S[e]))))
+        rootval=np.zeros((n,4));eg=np.zeros((len(i),8));weights=np.stack([c,fields[2]],axis=1)
+        for root in range(n):
+            start=(root,0,0,0);used={start};path=[]
+            def dfs(v,x,y,z,prod):
+                for e,t,(aa,bb,cc) in adj[v]:
+                    ident=(t,x+aa,y+bb,z+cc);l=len(path)+1
+                    if ident==start:
+                        if l<3:continue
+                        f=prod*w[e]/(2*l);k=l-3;rootval[root,k]+=f
+                        for q in path+[e]:eg[q,2*k:2*k+2]+=f/w[q]*weights[root]
+                    elif l<6 and ident not in used:
+                        used.add(ident);path.append(e);dfs(t,*ident[1:],prod*w[e]);path.pop();used.remove(ident)
+            dfs(root,0,0,0,1.)
     for k in range(4):
         for z,(b,g) in enumerate(zip([c,fields[2]],[wc,gr[2]])):
             add(rootval[:,k]*b,eg[:,2*k+z,None]*wc+rootval[i,k,None]*g)

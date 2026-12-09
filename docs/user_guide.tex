@@ -40,7 +40,8 @@
 \textbf{04} & Prepare data and fine-tune\\
 \textbf{05} & Train from scratch and validate\\
 \textbf{06} & Understand the science and limits\\
-\textbf{07} & Troubleshooting and reproducibility\\
+\textbf{07--08} & Science, troubleshooting and reproducibility\\
+\textbf{09} & CPU, CUDA, MPI and 100,352-atom benchmarks\\
 \end{tabularx}
 
 \vfill
@@ -240,7 +241,7 @@ Use the score example on the previous page with the synthetic test path. The scr
 python -m cycforce.train --train train.extxyz \
   --test validation.extxyz --output scratch.json
 \end{lstlisting}
-This fits a new set of normalizers and output coefficients using new random hidden features. It does not apply a parent prior. Keep the output path separate from all bundled models: the scratch command may overwrite an existing file. Optional Hessian anchors can be supplied.
+This fits a new set of normalizers and output coefficients using new random hidden features. It does not apply a parent prior. Keep the output path separate from all bundled models: the scratch command refuses to overwrite existing files. Optional Hessian anchors can be supplied.
 \subsection*{Validate before deployment}
 Compare force and energy errors against the parent and against appropriate reference data. Compare relative energies separately from energy offsets. Check equilibrium geometry, stresses, phonon frequencies, MD energy conservation and structural persistence, for the target temperature and pressure. Validate the intended properties instead of relying on a single aggregate error.
 \subsection*{Software checks}
@@ -293,4 +294,5 @@ Use main for the reviewed distribution, develop for subsequent changes, and topi
 \textcolor{teal}{\rule{\linewidth}{1pt}}\par
 \textbf{CycForce \quad Research release candidate 1.0.0rc2}\\
 \url{https://github.com/tromer-unb/CycForce}
+\input{hpc_chapter.tex}
 \end{document}

@@ -1,0 +1,12 @@
+#!/bin/bash
+#PBS -N CF_C_FIT
+#PBS -q gpuq
+#PBS -l select=1:ncpus=16:mpiprocs=1:ngpus=1:mem=24gb
+#PBS -l walltime=00:30:00
+#PBS -j oe
+set -euo pipefail
+cd "$PBS_O_WORKDIR"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m examples.make_demo_data
+python -m cycforce.train --device cuda --train demo_local/train.extxyz --test demo_local/validation.extxyz --output demo_local/scratch_gpu.json
+python -m cycforce.finetune --device cuda --base model-1 --train demo_local/train.extxyz --test demo_local/validation.extxyz --output demo_local/adapted_gpu.json

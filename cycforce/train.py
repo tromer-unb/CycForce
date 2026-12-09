@@ -6,16 +6,20 @@ import argparse,json
 from pathlib import Path
 import numpy as np
 from scipy.linalg import solve
+from .fit_backend import solve_head
 from ase.io import read
-from .calculator import design,NanoFriedmann
+from .calculator import design,NanoFriedmann,MODELS
 from .site_features import descriptors
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--train',required=True);p.add_argument('--test',required=True);p.add_argument('--output',required=True)
+ p.add_argument('--device',choices=['cpu','cuda'],default='cpu')
  p.add_argument('--seed',type=int,default=41);p.add_argument('--local',action='store_true');p.add_argument('--k-sp',type=float,default=0.)
  p.add_argument('--hessian',nargs=2,action='append',metavar=('STRUCTURE','NPZ'),default=[]);p.add_argument('--h-weight',type=float,default=9.)
  p.add_argument('--force-weight',type=float,default=.1);p.add_argument('--virial-weight',type=float,default=.1);p.add_argument('--ridge',type=float,default=1e-5)
- a=p.parse_args();tr=read(a.train,index=':');te=read(a.test,index=':')
+ a=p.parse_args();out=Path(a.output).resolve()
+ if out.exists() or out in [x.resolve() for x in MODELS.values()]:raise ValueError('Choose a new output filename; bundled checkpoints are immutable')
+ tr=read(a.train,index=':');te=read(a.test,index=':')
  if not tr or not te:raise ValueError('Nonempty training and test sets required')
  if min(a.k_sp,a.h_weight,a.force_weight,a.virial_weight)<0 or a.ridge<=0:raise ValueError('invalid weights')
  def fingerprint(x):
@@ -50,10 +54,7 @@ def main():
   _,f,v,_,f0,v0=design(x,par,not a.local,a.k_sp);w=np.sqrt(len(tr)/len(a.hessian));comp=[k for k,(i,j) in enumerate([(0,0),(1,1),(2,2),(1,2),(0,2),(0,1)]) if x.pbc[i] and x.pbc[j]]
   rows.append(f.reshape(-1,182)*w/np.sqrt(3*n));ys.append(-f0.ravel()*w/np.sqrt(3*n))
   if comp:rows.append(v[comp]*w/(n*np.sqrt(len(comp))));ys.append(-v0[comp]*w/(n*np.sqrt(len(comp))))
- X=np.vstack(rows)/scale;y=np.concatenate(ys);reg=np.eye(182)*a.ridge*nrows;reg[0,0]=0;M=X.T@X+reg;rhs=X.T@y;c=solve(M,rhs,assume_a='pos')
- lo=.1*scale[15]
- if c[15]<lo:
-  ix=np.arange(182)!=15;c[15]=lo;c[ix]=solve(M[np.ix_(ix,ix)],rhs[ix]-M[ix,15]*lo,assume_a='pos')
+ X=np.vstack(rows)/scale;y=np.concatenate(ys);reg=np.eye(182)*a.ridge*nrows;reg[0,0]=0;c=solve_head(X,y,reg,a.device,bound=(15,.1*scale[15]))
  model=dict(coef=(c/scale).tolist(),params=par,cycle=not a.local,k_sp=a.k_sp,settings=vars(a))
  out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(model,indent=2))
  for name,frames in [('train',tr),('test',te)]:

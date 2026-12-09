@@ -1,0 +1,3 @@
+C cpu fit 0.7121903758961707
+C cuda fit 1.9530331590212882
+PASS C max coefficient delta 2.220446049250313e-15

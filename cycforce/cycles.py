@@ -2,7 +2,15 @@
 Each oriented anchored cycle contributes product(weights)/(2*length).
 All edges vanish C2 at cutoff; no discontinuous ring labels."""
 import numpy as np
+from . import topology as topo
 def cycle_terms(i,j,S,w,n,lengths=(3,4,5,6)):
+    if topo.active():
+        roots,edges,p,L=topo.cycles(i,j,S,w,n,max(lengths))
+        keep=np.isin(L,lengths);edges,p,L=edges[keep],p[keep],L[keep]
+        k=np.array([lengths.index(l) for l in L],dtype=int);v=p/(2*L)
+        vals=np.zeros(len(lengths));jac=np.zeros((len(i),len(lengths)))
+        np.add.at(vals,k,v);r,e=topo.flatten(edges);np.add.at(jac,(e,k[r]),v[r]/w[e])
+        return vals,jac
     adj=[[] for _ in range(n)]
     for e in np.flatnonzero(w>0):
         adj[int(i[e])].append((int(e),int(j[e]),tuple(map(int,S[e]))))

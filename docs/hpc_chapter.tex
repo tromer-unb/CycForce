@@ -1,0 +1,227 @@
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{Optional accelerated backends}
+The default CPU path and the three pretrained carbon checkpoints are unchanged.
+The optional implementations evaluate the same conservative energy, analytic
+forces and stress in double precision. They do not constitute new physical
+parameterizations or independent DFT validation.
+
+\subsection*{Install optional dependencies}
+\begin{lstlisting}
+python -m pip install -e ".[parallel,compiled]"
+python -m pip install -e ".[cuda]"
+python -m pip install -e ".[mpi]"
+\end{lstlisting}
+The CUDA extra requires an NVIDIA GPU and a compatible CUDA 12 driver and
+runtime (including NVRTC and cuBLAS). Use your cluster's module or Conda
+environment. On offline nodes, transfer compatible wheels in advance.
+MPI requires a launcher matching the installed mpi4py library. No GPU is
+needed for the default CPU path.
+
+\subsection*{Select the execution mode}
+\begin{lstlisting}[language=Python]
+from cycforce import CycForce
+# Original CPU (default)
+calc = CycForce("model-1")
+# Compiled traversal with Numba
+calc = CycForce("model-1", topology="compiled")
+# Parallel traversal, threads set before Python starts
+calc = CycForce("model-1", topology="compiled_parallel")
+# GPU-resident descriptor and force arithmetic
+calc = CycForce("model-1", device="cuda",
+                topology="cuda_resident")
+\end{lstlisting}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Mode & Computational work\\
+\midrule
+\texttt{workers=3} & Independent CPU descriptor groups; use a main guard and close the calculator.\\
+\texttt{compiled} & Serial compiled closed-path enumeration.\\
+\texttt{compiled\_parallel} & Numba threads over root atoms; use workers=1.\\
+\texttt{cuda} & CUDA cycles and tensor contractions; host geometry.\\
+\texttt{cuda\_neighbors} & Adds CUDA neighbor lists; host descriptors.\\
+\texttt{cuda\_resident} & Device neighbor lists, cycles, descriptors and analytic contractions.\\
+\bottomrule
+\end{tabularx}
+\note{CUDA traversal modes require device=cuda and workers=1. ASE input/output,
+small metadata and launch control remain CPU-side. Requested CUDA never
+silently falls back to CPU.}
+
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{PBS, MPI and fitting}
+\subsection*{Execute only on allocated resources}
+Activate the correct environment before submission; adapt queue names and
+resource limits to your cluster. The examples use PBS and MPICH/Hydra syntax.
+From the repository root:
+\begin{lstlisting}
+qsub examples/hpc/cpu16.pbs
+qsub examples/hpc/cpu32.pbs
+qsub examples/hpc/gpu.pbs
+qsub examples/hpc/mpi16.pbs
+qsub examples/hpc/mpi32.pbs
+qsub examples/hpc/fit_gpu.pbs
+\end{lstlisting}
+Set NUMBA\_NUM\_THREADS to the allocated CPUs before starting Python.
+Restrict OpenBLAS, MKL and OMP threads to one to prevent oversubscription.
+The MPI calculator requires all ranks to enter the same calls:
+\begin{lstlisting}[language=Python]
+from cycforce import CycForce
+from cycforce.mpi import SpatialMPI
+calc = SpatialMPI(lambda: CycForce("model-1",
+                  topology="compiled"), halo=8.)
+# Assign the calculator to the same Atoms on every rank.
+\end{lstlisting}
+MPI uses expanded slabs minus their overlap contributions, accumulates all
+atomic forces and rescales subdomain virials by the volume ratio. It requires
+a periodic split axis, sufficient halo width (at least 8 angstrom for carbon)
+and no triple overlap. This is replicated-geometry MPI, not an optimized
+ghost-atom exchange implementation. Validate the chosen decomposition.
+
+\subsection*{Accelerate the output-coefficient fit}
+\begin{lstlisting}
+python -m cycforce.train --device cuda \
+  --train train.extxyz --test validation.extxyz \
+  --output scratch_gpu.json
+python -m cycforce.finetune --device cuda --base model-1 \
+  --train train.extxyz --test validation.extxyz \
+  --output adapted_gpu.json
+\end{lstlisting}
+Normal equations are accumulated in chunks and solved with a FP64 CUDA
+Cholesky kernel, preserving the original coefficient lower bound.
+Feature matrices, normalizers and optional Hessian anchors remain CPU-side.
+Use new filenames: both training commands reject overwriting existing
+checkpoints. Synthetic examples test the algorithm, not physical accuracy.
+The CPU/GPU coefficient differences were $2.22\times10^{-15}$ for the
+fine-tuning example and $3.30\times10^{-8}$ for the scratch fit.
+
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{Measured carbon scaling}
+LCCMat, December 2026; carbon model-1, perturbed periodic graphene.
+NVIDIA RTX 3060 (12 GiB), CUDA 12.2. Job 63319 compares compiled serial CPU
+and CUDA modes in the same allocation. Times are warm force evaluations
+(median of three, except 100,352 atoms: one).
+\begin{center}
+\small
+\begin{tabular}{rrrrr}
+\toprule
+Atoms & CPU (s) & Hybrid (s) & Resident (s) & Speedup\\
+\midrule
+2,048 & 0.4850 & 0.3503 & 0.05829 & 8.32\\
+8,192 & 2.1284 & 1.3989 & 0.12498 & 17.03\\
+32,768 & -- & -- & 0.45942 & --\\
+100,352 & -- & -- & 1.37729 & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{center}
+\includegraphics[width=.94\linewidth]{figures/hpc_scaling.pdf}\\
+{\small Figure 1. Measured force-evaluation time; log-log axes. No CPU
+baseline at 32,768 or 100,352 atoms.}
+\end{center}
+The device-resident implementation avoids repeated host transfers and sparse
+host Jacobian construction. Beyond 8,192 atoms the cost is approximately
+linear for these sheets. Small systems can be dominated by launch overhead.
+The 100,352-atom calculation reserved 5.74 GiB in the CuPy memory pool
+(not total peak device consumption).
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{CPU scaling and practical choices}
+\begin{center}
+\includegraphics[width=.94\linewidth]{figures/hpc_cpu_threads.pdf}\\
+{\small Figure 2. Job 63305, 8,192 atoms: Numba thread speedup relative
+to compiled serial CPU.}
+\end{center}
+CPU thread scaling saturates because root traversal is only one part of
+the total computation. No claim of 32-fold CPU speedup is made.
+At 8,192 atoms the compiled serial CPU took 1.961 s, versus 1.881 s with
+8 threads and 1.883 s with 32 threads in job 63305. The original CPU
+path is useful for debugging or small systems, while the compiled path
+reduces interpreter overhead. The resident CUDA backend is recommended
+for large graphene-like systems with sufficient device memory.
+
+\subsection*{What drives the GPU improvement?}
+Fractional cell lists enumerate local neighbors and their periodic shifts.
+The CUDA traversal counts closed paths before filling a compact record array,
+avoiding allocation for all open walks. The nonlinear site-feature derivatives
+are contracted directly with edge derivatives on the device; edge contributions
+are scattered back to atoms and reduced to virials. The default CPU sparse
+Jacobian and the accelerated edge contraction implement the same chain rule.
+The GPU timings include the ASE force call, not just a selected kernel.
+
+\subsection*{Resource selection}
+Reserve only the resources used by the chosen mode. A single GPU calculation
+uses one controlling Python process. CPU process pools split a few independent
+descriptor groups rather than automatically using every reserved core.
+The MPI implementation is useful for feasibility tests on larger cells;
+its overlap redundancy and full-force reductions limit efficiency.
+
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{100,352-atom molecular dynamics}
+Job 63314: 32 MPI ranks on two nodes. Job 63319: one RTX 3060.
+Both ran three Velocity Verlet NVE steps of 0.25 fs. Deterministic
+velocities were initialized at 100 K; the GPU benchmark had one additional
+0.0001 angstrom displacement before MD.
+\begin{center}
+\includegraphics[width=.90\linewidth]{figures/hpc_md_timing.pdf}\\
+{\small Figure 3. MD step time. Median: 27.97 s (MPI) versus 1.388 s (GPU),
+about 20.2-fold relative to this experimental MPI implementation.}
+\end{center}
+\begin{center}
+\includegraphics[width=.90\linewidth]{figures/hpc_md_energy.pdf}\\
+{\small Figure 4. Energy change per atom over 0.75 fs. Curves nearly
+overlap; this is not a long-time energy conservation benchmark.}
+\end{center}
+The 8- versus 16-slab MPI comparison differed by
+$2.33\times10^{-10}$ eV in total energy,
+$3.36\times10^{-12}$ eV/angstrom in forces and
+$2.14\times10^{-14}$ eV/angstrom cubed in stress.
+GPU and MPI energy changes after three steps were both approximately
+$2.30339\times10^{-7}$ eV/atom.
+At 8,192 atoms the maximum CPU/GPU force difference was
+$2.24\times10^{-12}$ eV/angstrom.
+
+\newpage
+\chaptertitle{09 / HIGH-PERFORMANCE COMPUTING}{Reproduce and interpret}
+\subsection*{Validation and evidence}
+All three carbon checkpoints passed original versus CUDA-resident inference
+(job 63318), and a two-node compact MPI comparison (job 63317).
+The original model JSONs are byte-identical. The integrated candidate also passed all eight optional regression tests, all three checkpoint checks and five original inference checks (PBS job 63329). The software tests check
+numerical equivalence, not the underlying accuracy against new references.
+Run the optional regression suite on allocated resources:
+\begin{lstlisting}
+python -m tests.checkpoints
+python -m tests.smoke
+python -m unittest discover -s tests -p 'test_*.py' -v
+\end{lstlisting}
+The optional tests skip unavailable GPU/Numba dependencies. For explicit
+GPU or MPI validation run the corresponding PBS scripts. CUDA enumeration
+counts and then fills oriented simple closed paths of lengths 3--6; it
+rejects more than ten million paths instead of truncating. Dense structures
+can exceed memory. Use smaller cells or a compatible backend.
+
+\subsection*{Reproduce the figures and data}
+The repository includes the carbon-only numerical extracts and the scripts
+used to reproduce the figures, with internal host names anonymized.
+\begin{lstlisting}
+python -m pip install -e ".[plots]"
+python benchmarks/hpc/plot_results.py
+\end{lstlisting}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Directory & Contents\\
+\midrule
+\texttt{examples/hpc/} & CPU, CUDA, MPI and fitting examples; PBS templates.\\
+\texttt{benchmarks/hpc/} & Measured JSON records and carbon validation logs.\\
+\texttt{docs/figures/} & Reproducible performance and conservation figures.\\
+\texttt{tests/} & Optional backend regression and original software checks.\\
+\bottomrule
+\end{tabularx}
+\subsection*{Remaining limitations}
+No universal GPU speedup is guaranteed. MPI overlap work and global
+reductions remain expensive; multi-GPU and production domain decomposition
+are not implemented. Long dynamics, memory-intensive non-graphene
+structures, independent physical validation, and fully device-resident
+training require further study. All calculations run locally or on HPC
+resources, not on GitHub.
+\par\medskip
+See \href{https://github.com/tromer-unb/CycForce/blob/main/docs/ACCELERATION.md}{the full acceleration discussion}
+and \href{https://github.com/tromer-unb/CycForce/tree/main/examples/hpc}{HPC examples}
+for the detailed commands, numerical records and troubleshooting.

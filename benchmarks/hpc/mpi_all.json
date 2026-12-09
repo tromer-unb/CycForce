@@ -1,0 +1,41 @@
+[
+  {
+    "model": "C1",
+    "atoms": 256,
+    "ranks": 16,
+    "hosts": [
+      "node-A",
+      "node-B"
+    ],
+    "delta_energy": 1.3642420526593924e-12,
+    "delta_force": 9.17821374457617e-13,
+    "delta_stress": 2.3661236988981136e-15,
+    "passed": true
+  },
+  {
+    "model": "C2",
+    "atoms": 256,
+    "ranks": 16,
+    "hosts": [
+      "node-A",
+      "node-B"
+    ],
+    "delta_energy": 9.094947017729282e-13,
+    "delta_force": 9.187650640285483e-13,
+    "delta_stress": 2.145595441767345e-15,
+    "passed": true
+  },
+  {
+    "model": "C3",
+    "atoms": 256,
+    "ranks": 16,
+    "hosts": [
+      "node-A",
+      "node-B"
+    ],
+    "delta_energy": 4.547473508864641e-13,
+    "delta_force": 9.203748874142548e-13,
+    "delta_stress": 1.8679719229752756e-15,
+    "passed": true
+  }
+]

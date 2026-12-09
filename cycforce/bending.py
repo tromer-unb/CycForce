@@ -4,7 +4,7 @@ from .base import voigt
 from pathlib import Path
 import sys,json,numpy as np
 from ase.calculators.calculator import Calculator,all_changes
-from ase.neighborlist import neighbor_list
+from .gpu_neighbor import neighbor_list
 
 def bending(a,mode="coord"):
     i,j,r,d=neighbor_list('ijdD',a,1.9,self_interaction=False)

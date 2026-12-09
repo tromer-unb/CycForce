@@ -1,0 +1,50 @@
+[
+  {
+    "model": "C",
+    "atoms": 128,
+    "mode": "compiled",
+    "warm_s": 0.9517369449604303,
+    "steady_s": 0.04329555598087609,
+    "max_abs": 0.0
+  },
+  {
+    "model": "C",
+    "atoms": 128,
+    "mode": "cuda_neighbors",
+    "warm_s": 4.120379384141415,
+    "steady_s": 0.037354281870648265,
+    "max_abs": 1.3642420526593924e-12
+  },
+  {
+    "model": "C",
+    "atoms": 2048,
+    "mode": "compiled",
+    "warm_s": 0.5182668059132993,
+    "steady_s": 0.6087509009521455,
+    "max_abs": 0.0
+  },
+  {
+    "model": "C",
+    "atoms": 2048,
+    "mode": "cuda_neighbors",
+    "warm_s": 0.5590822210069746,
+    "steady_s": 0.45054741902276874,
+    "max_abs": 1.0913936421275139e-11
+  },
+  {
+    "model": "C",
+    "atoms": 8192,
+    "mode": "compiled",
+    "warm_s": 2.1455334639176726,
+    "steady_s": 2.0087586569134146,
+    "max_abs": 0.0
+  },
+  {
+    "model": "C",
+    "atoms": 8192,
+    "mode": "cuda_neighbors",
+    "warm_s": 1.370420560007915,
+    "steady_s": 1.3317072989884764,
+    "max_abs": 2.9831426218152046e-10
+  }
+]
